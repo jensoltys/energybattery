@@ -91,7 +91,7 @@ test('verify-code: a password swapped in after the check gets the invalid-code 4
   };
   const r = await call(env, '/api/auth/verify-code', { email: 'new@example.com', code: '123456', password: PW });
   assert.equal(r.status, 400);
-  assert.equal((await r.json()).error, 'That code is invalid or expired.');
+  assert.equal((await r.json()).error, "That code or password doesn't match. Check both, or ask for a new code.");
   assert.equal(r.headers.get('Set-Cookie'), null);
   assert.equal(env.user('new@example.com').email_verified, 0);
 });

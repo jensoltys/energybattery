@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS users (
   timezone TEXT DEFAULT 'America/New_York',
   track_focus TEXT,
   token_version INTEGER DEFAULT 0,
+  has_password INTEGER NOT NULL DEFAULT 1,
   email_verified INTEGER DEFAULT 0,
   verified_at TEXT,
   created_at TEXT NOT NULL

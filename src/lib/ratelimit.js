@@ -18,9 +18,12 @@ export async function hitCount(env, key, windowS) {
 
 // True when `key` has already been hit `max` times in the last `windowS`
 // seconds. A hit that gets refused is taken back out, so hammering a capped
-// route can't keep it capped forever. Fail-open on a D1 error so an outage
-// never locks real people out of signup or reset.
-export async function overLimit(env, key, max, windowS) {
+// route can't keep it capped forever. On a D1 error it refuses (fail-closed),
+// so an outage never opens login, code guessing or auth routes to unlimited
+// tries. Only a caller that passes { failOpen: true } (the mail caps, where a
+// refusal would just skip a real person's signup or reset email) lets the
+// request through on an error.
+export async function overLimit(env, key, max, windowS, { failOpen = false } = {}) {
   try {
     const n = await hitCount(env, key, windowS);
     if (n <= max) return false;
@@ -28,7 +31,7 @@ export async function overLimit(env, key, max, windowS) {
     return true;
   } catch (e) {
     console.error('rate_limits overLimit failed:', (e && e.message) || e);
-    return false;
+    return !failOpen;
   }
 }
 
@@ -52,4 +55,16 @@ export function ipKey(request) {
   const h = head ? head.split(':') : [], t = tail ? tail.split(':') : [];
   const groups = ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h;
   return groups.slice(0, 4).map(g => g.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+
+// The network as it is stored in rate-limit keys: an HMAC of ipKey() under the
+// Worker's JWT secret, never the raw address. Same network, same key, and the
+// stored rows can't be turned back into addresses without the secret.
+const enc = new TextEncoder();
+export async function netKey(env, request) {
+  if (!env.JWT_SECRET) throw new Error('JWT_SECRET is not set');
+  const secret = String(env.JWT_SECRET);
+  const k = await crypto.subtle.importKey('raw', enc.encode('ratelimit-ip:' + secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(ipKey(request))));
+  return 'n' + [...sig.slice(0, 16)].map(b => b.toString(16).padStart(2, '0')).join('');
 }

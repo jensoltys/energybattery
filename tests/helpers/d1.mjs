@@ -33,7 +33,7 @@ export function d1(db) {
 export function freshEnv(extra = {}) {
   const db = new DatabaseSync(':memory:');
   db.exec(SCHEMA);
-  return { env: { DB: d1(db), JWT_SECRET: 'test-secret-test-secret-test-secret-1234', ...extra }, db };
+  return { env: { DB: d1(db), JWT_SECRET: 'test-secret-test-secret-test-secret-1234', AUTH_MAIL_MIN_MS: '0', ...extra }, db };
 }
 
 // Same shape the Worker stores: pbkdf2:<salt hex>:<hash hex>, 100k rounds.
