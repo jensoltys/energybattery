@@ -97,6 +97,13 @@ test('no session secret: sign up, verify and log in answer with a setup message 
   } finally { console.error = realError; }
 });
 
+test('no session secret: the feedback route answers a plain 503, never a 500', async () => {
+  for (const secret of [undefined, '', 'too-short']) {
+    const r = await worker.fetch(new Request(ORIGIN + '/api/feedback', { method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'hello there' }) }), { JWT_SECRET: secret, DB, FEEDBACK_WEBHOOK_URL: 'https://hooks.example.com/fb' }, { waitUntil() {} });
+    assert.equal(r.status, 503);
+  }
+});
+
 test('pages get this site address in og:url, og:image and the canonical link', async () => {
   // HTMLRewriter only exists on Cloudflare: a pass-through stand-in for Node.
   globalThis.HTMLRewriter ??= class { on() { return this; } transform(r) { return r; } };

@@ -42,7 +42,9 @@ async function makeEnv() {
           return null;
         },
         async all() { return { results: [] }; },
-        async run() { return { meta: { changes: 1 } }; },
+        // auth-kit's counters (record-then-count in one batch) read the COUNT row
+        // off run(): answer 0 so the fake never looks over a cap.
+        async run() { return /^\s*SELECT COUNT\(\*\)/i.test(sql) ? { results: [{ c: 0, n: 0 }], meta: { changes: 0 } } : { meta: { changes: 1 } }; },
       };
       return stmt;
     },

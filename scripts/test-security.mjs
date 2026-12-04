@@ -91,8 +91,9 @@ for (const f of srcFiles) {
     flag('HIGH', f, 0, 'missing same-origin check', 'CORS and CSRF must trust only this site\'s own origin.');
   }
 
-  // CSRF Origin check helper must exist and be wired into mutations.
-  if (f.endsWith('worker.js') && !/checkOrigin\(/.test(content)) {
+  // CSRF Origin check must exist and be wired into mutations (auth-kit's
+  // originAllowed()).
+  if (f.endsWith('worker.js') && !/\b(?:originAllowed|checkOrigin)\(/.test(content)) {
     flag('HIGH', f, 0, 'missing checkOrigin helper', 'CSRF Origin/Referer check required on sensitive mutations.');
   }
 

@@ -75,6 +75,17 @@ npm run deploy                              # runs the security scan, then deplo
 
 Use `npm run deploy`, not `npx wrangler deploy`. Only the npm script runs the security scan first. A daily job (the `crons` line in `wrangler.toml`) clears out expired rate-limit rows and old reset and signup codes.
 
+**To update a copy you already run:**
+
+```bash
+git pull
+npm install
+npm run db:setup:remote     # adds any new database tables, safe to run every time
+npm run deploy
+```
+
+Don't skip the database step. An update can add a table the new code needs, and the December 2026 update does (`migrations/0006_auth_kit.sql`, the counter behind the sign-in lockout). Without it nobody can log in, and every try answers "Too many tries". Running `npm run db:setup:remote` fixes that, and it doesn't touch accounts or check-ins. On your own computer, run `npm run db:setup:local` instead.
+
 ### Settings
 
 | Setting | Needed? | What it's for |
@@ -106,12 +117,12 @@ Pro is part of the hosted version. On a copy, every **Go Pro** button opens a sh
 
 ### Keep your copy as safe as energybattery.app
 
-Your copy is built from the same source as energybattery.app, with the hosted site's own hookups turned into optional settings. So it gets the same protections: hashed passwords, a lockout after 5 wrong passwords, a limit on signup-code guesses, reset links that die once one is used, and checks that block requests from other websites. Logging out clears the session on that device, and changing or resetting the password signs out every device. A few of those depend on your setup:
+Your copy is built from the same source as energybattery.app, with the hosted site's own hookups turned into optional settings. So it gets the same protections: hashed passwords, a lockout after 5 wrong passwords, a limit on signup-code guesses, reset links that die once one is used, and checks that block requests from other websites. Logging out clears the session on that device, and changing or resetting the password signs out every other device. A few of those depend on your setup:
 
 - [ ] **Use a long random `JWT_SECRET`.** The app won't log anyone in without one of 32+ characters. `openssl rand -hex 32` makes a good one.
 - [ ] **Set up email before going live** (`RESEND_API_KEY` and `FROM_EMAIL`). Never set `DEV_LOG_CODES` on a live site.
 - [ ] **Keep secrets out of git.** Store them with `npx wrangler secret put`, never in `wrangler.toml`. `.dev.vars` is already ignored.
-- [ ] **Stay updated.** Security fixes made on energybattery.app get copied here. Click **Watch** at the top of this page to hear about them, then pull and redeploy.
+- [ ] **Stay updated.** Security fixes made on energybattery.app get copied here. Click **Watch** at the top of this page to hear about them, then follow the update steps above (pull, update the database, deploy).
 
 Found a security problem? See [SECURITY.md](SECURITY.md).
 

@@ -482,6 +482,7 @@ function runTipAction(act){
 
 // Promos only: Jen Built It's own apps and posts. Swap in your own.
 const GENERAL_NUDGES=[
+  {text:'Chores piled up on a low-battery day? Jen, the app\'s maker, wrote about why good days overload the list and what she does first on the tired days.',link:'https://seedingserendipity.com/overwhelmed-by-chores/',cta:'Read: chores and burnout'},
   {text:'Your energy patterns show what habits work. Track those habits too with Dopamine Dealer, the fun habit tracker.',link:'https://dopaminedealerhabits.com/',cta:'Try Dopamine Dealer'},
   {text:'Knowing your patterns is half the battle. Building daily habits is the other half.',link:'https://dopaminedealerhabits.com/',cta:'Build habits with Dopamine Dealer'},
   {text:'Cancelling unused subscriptions frees up mental energy too. See how much you\'re wasting.',link:'https://subscriptiongraveyard.app',cta:'Try Subscription Graveyard'},

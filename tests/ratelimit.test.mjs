@@ -5,7 +5,7 @@
 // Run: node --test --test-force-exit tests/ratelimit.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshEnv, pbkdf2 } from './helpers/d1.mjs';
+import { freshEnv, pbkdf2, accountKey, authHits } from './helpers/d1.mjs';
 import { overLimit, hitCount, ipKey, netKey } from '../src/lib/ratelimit.js';
 import worker from '../src/worker.js';
 
@@ -107,7 +107,7 @@ test('login: the right password works over and over, and after 2 wrong ones', as
     for (let i = 0; i < 2; i++) assert.equal((await post(env, '/api/auth/login', { email: EMAIL, password: 'nope-nope-nope' }, '192.0.2.1')).status, 401);
     assert.equal((await post(env, '/api/auth/login', { email: EMAIL, password: PW }, '192.0.2.1')).status, 200);
   });
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM rate_limits WHERE key = 'failed-login-all:a@example.com'").get().n, 2);
+  assert.equal(authHits(db, 'failed-login-all:' + await accountKey(env, EMAIL)), 2);
 });
 
 test('login: a stranger who burns 5 tries locks out their own network only', async () => {
@@ -208,7 +208,7 @@ test('password reset clears the wrong-password counters', async () => {
     assert.equal((await post(env, '/api/auth/reset-confirm', { token: 'c'.repeat(64), password: 'brand-new-pass-1' }, '192.0.2.9')).status, 200);
     assert.equal((await post(env, '/api/auth/login', { email: EMAIL, password: 'brand-new-pass-1' }, '192.0.2.9')).status, 200);
   });
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM rate_limits WHERE key LIKE 'failed-login%'").get().n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM auth_hits WHERE key LIKE 'failed-login%'").get().n, 0);
 });
 
 test('password reset on an unverified account verifies it, so the next login works', async () => {
@@ -220,7 +220,7 @@ test('password reset on an unverified account verifies it, so the next login wor
   });
 });
 
-test('change password and delete account share the login lockout', async () => {
+test('change password and delete account share the signed-in confirm cap', async () => {
   const { env, db } = freshEnv(); await addUser(db);
   await quiet(async () => {
     const login = await post(env, '/api/auth/login', { email: EMAIL, password: PW });

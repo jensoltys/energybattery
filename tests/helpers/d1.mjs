@@ -36,6 +36,15 @@ export function freshEnv(extra = {}) {
   return { env: { DB: d1(db), JWT_SECRET: 'test-secret-test-secret-test-secret-1234', AUTH_MAIL_MIN_MS: '0', ...extra }, db };
 }
 
+// auth-kit's counting table (login lockout, signed-in confirm cap). Its keys
+// hold a peppered account hash: build them with the kit's accountKey(env, email).
+export { accountKey } from '../../src/lib/auth-kit.js';
+export function addAuthHit(db, key, n = 1, ago = 60) {
+  const now = Math.floor(Date.now() / 1000);
+  for (let i = 0; i < n; i++) db.prepare('INSERT INTO auth_hits (key, ts) VALUES (?, ?)').run(key, now - ago);
+}
+export const authHits = (db, key) => db.prepare('SELECT COUNT(*) AS n FROM auth_hits WHERE key = ?').get(key).n;
+
 // Same shape the Worker stores: pbkdf2:<salt hex>:<hash hex>, 100k rounds.
 export async function pbkdf2(pw) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
